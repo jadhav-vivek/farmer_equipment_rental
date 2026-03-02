@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-section animate-fade-in-up">
+    <h1 class="hero-title">
+        Modern <span>Farming</span>, Shared.
+    </h1>
+    <p class="hero-subtitle">
+        Rent high-quality agricultural equipment from verified local farmers or list your own machinery to earn extra
+        income securely and easily.
+    </p>
+
+    <div style="display: flex; gap: 1rem; justify-content: center; margin-bottom: 2rem;">
+        <a href="{{ url_for('ui.browse') }}" class="btn btn-primary" style="font-size: 1.1rem; padding: 0.8rem 2.5rem;">
+            <i class="fa-solid fa-tractor" style="margin-right: 8px;"></i> Place Order
+        </a>
+        {% if not session.get('user_id') %}
+        <a href="{{ url_for('ui.register') }}" class="btn btn-outline"
+            style="font-size: 1.1rem; padding: 0.8rem 2.5rem; background: white;">
+            <i class="fa-solid fa-user-plus" style="margin-right: 8px;"></i> Join as Farmer
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Features Banner -->
+<div class="feature-grid animate-fade-in-up" style="animation-delay: 0.2s;">
+    <div class="feature-card">
+        <div class="feature-icon"><i class="fa-solid fa-shield-halved"></i></div>
+        <h3 style="margin-bottom: 0.5rem; color: var(--primary-dark);">Verified Equipment</h3>
+        <p style="color: var(--text-secondary); font-size: 0.95rem;">All machinery is vetted and maintained for optimal
+            field performance.</p>
+    </div>
+    <div class="feature-card">
+        <div class="feature-icon"><i class="fa-solid fa-people-arrows"></i></div>
+        <h3 style="margin-bottom: 0.5rem; color: var(--primary-dark);">Local Farmers</h3>
+        <p style="color: var(--text-secondary); font-size: 0.95rem;">Support the community by renting directly from
+            farmers in your area.</p>
+    </div>
+    <div class="feature-card">
+        <div class="feature-icon"><i class="fa-solid fa-lock"></i></div>
+        <h3 style="margin-bottom: 0.5rem; color: var(--primary-dark);">Secure Payments</h3>
+        <p style="color: var(--text-secondary); font-size: 0.95rem;">Transparent pricing and protected transactions for
+            total peace of mind.</p>
+    </div>
+</div>
+
+<div class="glass-panel animate-fade-in-up" style="padding: 2.5rem; animation-delay: 0.4s;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h2 style="color: var(--primary-dark); font-size: 2rem;">Featured Equipment</h2>
+        <a href="{{ url_for('ui.browse') }}"
+            style="color: var(--primary-color); text-decoration: none; font-weight: 600;">View All <i
+                class="fa-solid fa-arrow-right"></i></a>
+    </div>
+
+    <div id="equipmentGrid"
+        style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;">
+        <!-- Hydrated by JS -->
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        try {
+            const res = await fetch("{{ url_for('equipment.get_equipment') }}");
+            const equipment = await res.json();
+            const grid = document.getElementById('equipmentGrid');
+
+            if (equipment.length === 0) {
+                grid.innerHTML = "<p style='color: var(--text-secondary)'>No equipment listed yet.</p>";
+                return;
+            }
+
+            grid.innerHTML = equipment.map(item => {
+                const categoryConfig = {
+                    'Tractor': { icon: 'fa-tractor', color: '#e8f5e9', text: '#2e7d32' },
+                    'Harvester': { icon: 'fa-wheat-awn', color: '#fff8e1', text: '#ff8f00' },
+                    'Hand Tool': { icon: 'fa-hammer', color: '#e3f2fd', text: '#1565c0' },
+                    'Irrigation': { icon: 'fa-water', color: '#e0f7fa', text: '#00838f' },
+                    'Other': { icon: 'fa-toolbox', color: '#f3e5f5', text: '#6a1b9a' }
+                };
+
+                const style = categoryConfig[item.category] || { icon: 'fa-box', color: '#f5f5f5', text: '#757575' };
+
+                let imageHtml = '';
+                if (item.image_url) {
+                    imageHtml = `<img src="${item.image_url}" alt="${item.name}" style="width: 100%; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 1rem;">`;
+                } else {
+                    imageHtml = `
+                <div style="height: 150px; background: ${style.color}; border-radius: 8px; margin-bottom: 1rem; display: flex; align-items: center; justify-content: center; color: ${style.text};">
+                    <i class="fa-solid ${style.icon} fa-4x"></i>
+                </div>`;
+                }
+
+                return `
+            <div class="glass-panel" style="padding: 1.5rem; border-radius: 12px; transition: transform 0.2s; cursor: pointer;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='none'">
+                ${imageHtml}
+                <h3 style="font-size: 1.2rem; margin-bottom: 0.5rem; color: var(--text-primary); text-transform: capitalize;">${item.name}</h3>
+                <p style="color: var(--primary-color); font-weight: 600; font-size: 1.1rem; margin-bottom: 1rem;">
+                    ₹${item.price_per_day.toFixed(2)} <span style="font-size: 0.8rem; color: var(--text-secondary); font-weight: 400;">/ day</span>
+                </p>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 0.8rem; background: ${style.color}; color: ${style.text}; padding: 0.3rem 0.8rem; border-radius: 12px; font-weight: 600;">${item.category || 'General'}</span>
+                    <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                    <a href="/checkout?id=${item.id}" class="btn btn-primary" style="padding: 0.5rem 1rem; text-decoration: none;">Rent Now</a>
+                    <a href="/messages?init=${item.farmer_id}&eq=${item.id}" class="btn btn-outline" style="padding: 0.5rem 1rem; text-decoration: none; display: flex; align-items: center;"><i class="fa-regular fa-comment-dots"></i></a>
+                </div>
+                </div>
+            </div>
+            `}).join('');
+
+        } catch (err) {
+            console.error("Failed to load equipment", err);
+            document.getElementById('equipmentGrid').innerHTML = "<p style='color: var(--error-color)'>Failed to load equipment.</p>";
+        }
+    });
+</script>
+{% endblock %}

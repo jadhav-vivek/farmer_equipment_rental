@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Login | AgriRent{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="glass-panel auth-card">
+        <h2 class="auth-title text-center">Welcome Back</h2>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label class="form-label" for="email">Email Address</label>
+                <input type="email" id="email" class="form-control" required placeholder="Enter your email">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="password">Password</label>
+                <input type="password" id="password" class="form-control" required placeholder="Enter your password">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Login</button>
+        </form>
+
+        <p id="errorMsg" style="color: var(--error-color); margin-top: 1rem; text-align: center; display: none;"></p>
+
+        <div class="auth-redirect">
+            Don't have an account? <a href="{{ url_for('ui.register') }}">Sign up here</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+
+        try {
+            const res = await fetch("{{ url_for('auth.login') }}", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password })
+            });
+
+            const data = await res.json();
+
+            if (res.ok) {
+                window.location.href = "{{ url_for('ui.index') }}";
+            } else {
+                const errEl = document.getElementById('errorMsg');
+                errEl.textContent = data.error || "Login failed";
+                errEl.style.display = 'block';
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    });
+</script>
+{% endblock %}

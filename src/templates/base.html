@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AgriRent{% endblock %}</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="{{ url_for('ui.index') }}" class="nav-brand">
+            <i class="fa-solid fa-tractor"></i> AgriRent
+        </a>
+        <div class="nav-links">
+            <a href="{{ url_for('ui.index') }}">Home</a>
+            <a href="{{ url_for('ui.browse') }}">Place Order</a>
+            {% if session.get('user_id') %}
+            <a href="{{ url_for('ui.add_equipment') }}">Add Equipment</a>
+            <a href="{{ url_for('ui.dashboard') }}">History</a>
+            <a href="#" onclick="logout()" class="btn btn-outline" style="padding: 0.4rem 1rem;">Logout</a>
+            {% else %}
+            <a href="{{ url_for('ui.login') }}" class="btn btn-outline" style="padding: 0.4rem 1rem;">Login</a>
+            <a href="{{ url_for('ui.register') }}" class="btn btn-primary" style="padding: 0.4rem 1rem;">Sign Up</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+        async function logout() {
+            try {
+                const res = await fetch("{{ url_for('auth.logout') }}", { method: 'POST' });
+                if (res.ok) {
+                    window.location.href = "{{ url_for('ui.index') }}";
+                }
+            } catch (err) {
+                console.error("Logout failed", err);
+            }
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

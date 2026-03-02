@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Equipment | AgriRent{% endblock %}
+
+{% block content %}
+<div style="margin-top: 2rem; margin-bottom: 2rem;">
+    <h2 style="color: var(--primary-dark); margin-bottom: 1rem;">Browse Available Equipment</h2>
+    <p style="color: var(--text-secondary); margin-bottom: 2rem;">Find the perfect machinery for your farming needs.</p>
+
+    <div style="display: grid; grid-template-columns: 280px 1fr; gap: 2rem; align-items: start;">
+        <!-- Filters Sidebar -->
+        <div class="glass-panel" style="padding: 1.5rem; position: sticky; top: 2rem;">
+            <h3 style="color: var(--primary-dark); margin-bottom: 1.5rem; font-size: 1.2rem;">Filters</h3>
+
+            <div class="form-group" style="margin-bottom: 1.2rem;">
+                <label class="form-label" for="searchQuery">Search</label>
+                <input type="text" id="searchQuery" class="form-control" placeholder="Search equipment...">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.2rem;">
+                <label class="form-label" for="filterCategory">Category</label>
+                <select id="filterCategory" class="form-control">
+                    <option value="">All Categories</option>
+                    <option value="Tractor">Tractors</option>
+                    <option value="Harvester">Harvesters</option>
+                    <option value="Hand Tool">Hand Tools</option>
+                    <option value="Irrigation">Irrigation</option>
+                    <option value="Planter">Planters</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.5rem;">
+                <label class="form-label" for="filterMaxPrice">Max Price/Day: <span
+                        id="priceDisplay">₹10000</span></label>
+                <input type="range" id="filterMaxPrice" min="100" max="10000" step="100" value="10000"
+                    style="width: 100%;">
+            </div>
+
+            <button id="applyFiltersBtn" class="btn btn-primary" style="width: 100%;">Apply Filters</button>
+            <button id="resetFiltersBtn" class="btn btn-outline"
+                style="width: 100%; margin-top: 0.5rem; border: none;">Reset</button>
+        </div>
+
+        <!-- Equipment Grid -->
+        <div id="browseGrid"
+            style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem;">
+            <!-- Hydrated by JS -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Price slider label updater
+    document.getElementById('filterMaxPrice').addEventListener('input', (e) => {
+        document.getElementById('priceDisplay').textContent = `₹${e.target.value}`;
+    });
+
+    async function loadEquipment() {
+        try {
+            // Build query params
+            const q = document.getElementById('searchQuery').value;
+            const category = document.getElementById('filterCategory').value;
+            const maxPrice = document.getElementById('filterMaxPrice').value;
+
+            let url = "{{ url_for('equipment.get_equipment') }}";
+            let params = new URLSearchParams();
+            if (q) params.append('q', q);
+            if (category) params.append('category', category);
+            if (maxPrice < 10000) params.append('max_price', maxPrice);
+
+            if (params.toString().length > 0) {
+                url += "?" + params.toString();
+            }
+
+            const res = await fetch(url);
+            const equipment = await res.json();
+            const grid = document.getElementById('browseGrid');
+
+            if (equipment.length === 0) {
+                grid.innerHTML = "<div class='glass-panel' style='grid-column: 1/-1; padding: 3rem; text-align: center;'><h3 style='color: var(--text-secondary);'>No equipment matches your filters.</h3><p>Try broadening your search.</p></div>";
+                return;
+            }
+
+            grid.innerHTML = equipment.map(item => {
+                const categoryConfig = {
+                    'Tractor': { icon: 'fa-tractor', color: '#e8f5e9', text: '#2e7d32' },
+                    'Harvester': { icon: 'fa-wheat-awn', color: '#fff8e1', text: '#ff8f00' },
+                    'Hand Tool': { icon: 'fa-hammer', color: '#e3f2fd', text: '#1565c0' },
+                    'Irrigation': { icon: 'fa-water', color: '#e0f7fa', text: '#00838f' },
+                    'Other': { icon: 'fa-toolbox', color: '#f3e5f5', text: '#6a1b9a' }
+                };
+
+                const style = categoryConfig[item.category] || { icon: 'fa-box', color: '#f5f5f5', text: '#757575' };
+
+                let imageHtml = '';
+                if (item.image_url) {
+                    imageHtml = `<img src="${item.image_url}" alt="${item.name}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 8px; margin-bottom: 1rem;">`;
+                } else {
+                    imageHtml = `
+                <div style="height: 180px; background: ${style.color}; border-radius: 8px; margin-bottom: 1rem; display: flex; align-items: center; justify-content: center; color: ${style.text};">
+                    <i class="fa-solid ${style.icon} fa-5x"></i>
+                </div>`;
+                }
+
+                return `
+            <div class="glass-panel" style="padding: 1.5rem; border-radius: 12px; display: flex; flex-direction: column;">
+                ${imageHtml}
+                <div style="flex-grow: 1;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                        <h3 style="font-size: 1.3rem; color: var(--text-primary); margin: 0; text-transform: capitalize;">${item.name}</h3>
+                        <span style="font-size: 0.8rem; background: ${style.color}; color: ${style.text}; padding: 0.3rem 0.8rem; border-radius: 12px; font-weight: 600;">${item.category || 'General'}</span>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem; line-height: 1.4;">
+                        ${item.description || "High quality agricultural equipment available for rent."}
+                    </p>
+                    <p style="color: var(--primary-dark); font-size: 0.85rem; margin-bottom: 1rem; font-weight: 500;">
+                        <i class="fa-solid fa-location-dot" style="margin-right: 0.3rem; color: var(--primary-color);"></i> Pick up at: ${item.location} (${item.farm_name})
+                    </p>
+                </div>
+                <div style="margin-top: auto; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 1rem; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <span style="color: var(--primary-color); font-weight: 700; font-size: 1.25rem;">₹${item.price_per_day.toFixed(2)}</span>
+                        <span style="font-size: 0.8rem; color: var(--text-secondary);">/ day</span>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <a href="/checkout?id=${item.id}" class="btn btn-primary" style="text-decoration: none; padding: 0.5rem 1rem;">Rent Now</a>
+                        <a href="/messages?init=${item.farmer_id}&eq=${item.id}" class="btn btn-outline" style="text-decoration: none; padding: 0.5rem 1rem; display: flex; align-items: center;"><i class="fa-regular fa-comment-dots"></i></a>
+                    </div>
+                </div>
+            </div>
+            `}).join('');
+
+        } catch (err) {
+            console.error("Failed to load equipment", err);
+            document.getElementById('browseGrid').innerHTML = "<p style='color: var(--error-color)'>Failed to load equipment.</p>";
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadEquipment);
+    document.getElementById('applyFiltersBtn').addEventListener('click', loadEquipment);
+    document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+        document.getElementById('searchQuery').value = '';
+        document.getElementById('filterCategory').value = '';
+        document.getElementById('filterMaxPrice').value = '10000';
+        document.getElementById('priceDisplay').textContent = '₹10000';
+        loadEquipment();
+    });
+</script>
+{% endblock %}

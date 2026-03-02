@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Add Equipment | AgriRent{% endblock %}
+
+{% block content %}
+<div style="margin-top: 2rem;">
+    <h2 style="color: var(--primary-dark); margin-bottom: 2rem;">List Equipment for Rent</h2>
+
+    <!-- Equipment Listing Section -->
+    <div class="glass-panel" style="padding: 2rem; margin-bottom: 2rem;">
+        <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Have unused farming equipment? List it here to
+            earn extra income!</p>
+        <form id="addEquipmentForm" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group" style="grid-column: 1 / -1;">
+                <label class="form-label" for="name">Equipment Name</label>
+                <input type="text" id="name" class="form-control" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="category">Category</label>
+                <select id="category" class="form-control" name="category">
+                    <option value="Tractor">Tractor</option>
+                    <option value="Harvester">Harvester</option>
+                    <option value="Hand Tool">Hand Tool</option>
+                    <option value="Irrigation">Irrigation</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <div class="form-group" style="grid-column: 1 / -1;">
+                <label class="form-label" for="image">Equipment Photo (Optional)</label>
+                <input type="file" id="image" name="image" class="form-control" accept="image/*">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="price_per_day">Price per Day (₹)</label>
+                <input type="number" id="price_per_day" class="form-control" step="0.01" required>
+            </div>
+
+            <div class="form-group" style="grid-column: 1 / -1;">
+                <label class="form-label" for="description">Description</label>
+                <textarea id="description" class="form-control" rows="3"></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="grid-column: 1 / -1; justify-self: start;">Add to
+                Listings</button>
+        </form>
+        <p id="eqErrorMsg" style="color: var(--error-color); margin-top: 1rem; display: none;"></p>
+        <p id="eqSuccessMsg" style="color: var(--primary-color); margin-top: 1rem; display: none;"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('addEquipmentForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        // Use FormData to support file uploads
+        const formData = new FormData();
+        formData.append("farmer_id", "{{ session.get('user_id') }}");
+        formData.append("name", document.getElementById('name').value);
+        formData.append("category", document.getElementById('category').value);
+        formData.append("price_per_day", document.getElementById('price_per_day').value);
+        formData.append("description", document.getElementById('description').value);
+        formData.append("available_quantity", 1);
+
+        const imageFile = document.getElementById('image').files[0];
+        if (imageFile) {
+            formData.append("image", imageFile);
+        }
+
+        try {
+            const res = await fetch("{{ url_for('equipment.add_equipment') }}", {
+                method: "POST",
+                // Do NOT set Content-Type manually when sending FormData, the browser sets to multipart automatically
+                body: formData
+            });
+
+            const data = await res.json();
+
+            if (res.ok) {
+                document.getElementById('eqSuccessMsg').textContent = "Equipment added successfully! Others can now rent your tool.";
+                document.getElementById('eqSuccessMsg').style.display = 'block';
+                document.getElementById('addEquipmentForm').reset();
+                setTimeout(() => document.getElementById('eqSuccessMsg').style.display = 'none', 5000);
+            } else {
+                document.getElementById('eqErrorMsg').textContent = data.error || "Failed to add equipment";
+                document.getElementById('eqErrorMsg').style.display = 'block';
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    });
+</script>
+{% endblock %}

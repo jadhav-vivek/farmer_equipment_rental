@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Sign Up | AgriRent{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper" style="align-items: flex-start; margin-top: 2rem;">
+    <div class="glass-panel auth-card" style="max-width: 600px;">
+        <h2 class="auth-title text-center">Create an Account</h2>
+
+        <form id="registerForm">
+            <div class="form-group">
+                <label class="form-label" for="name">Full Name</label>
+                <input type="text" id="name" class="form-control" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="email">Email Address</label>
+                <input type="email" id="email" class="form-control" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="password">Password</label>
+                <input type="password" id="password" class="form-control" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="role">I am a...</label>
+                <select id="role" class="form-control">
+                    <option value="customer">Customer (Looking to rent)</option>
+                    <option value="farmer">Farmer (Looking to list equipment)</option>
+                </select>
+            </div>
+
+            <!-- Farmer specific fields hidden by default -->
+            <div id="farmerFields"
+                style="display: none; margin-top: 1rem; padding: 1rem; border: 1px dashed var(--primary-light); border-radius: 8px;">
+                <h4 style="margin-bottom: 1rem; color: var(--primary-dark);">Farmer Profile Details</h4>
+                <div class="form-group">
+                    <label class="form-label" for="farm_name">Farm Name</label>
+                    <input type="text" id="farm_name" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="location">Location</label>
+                    <input type="text" id="location" class="form-control">
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1.5rem;">Create
+                Account</button>
+        </form>
+
+        <p id="errorMsg" style="color: var(--error-color); margin-top: 1rem; text-align: center; display: none;"></p>
+
+        <div class="auth-redirect">
+            Already have an account? <a href="{{ url_for('ui.login') }}">Log in here</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('role').addEventListener('change', function () {
+        const farmerFields = document.getElementById('farmerFields');
+        if (this.value === 'farmer') {
+            farmerFields.style.display = 'block';
+        } else {
+            farmerFields.style.display = 'none';
+        }
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const body = {
+            name: document.getElementById('name').value,
+            email: document.getElementById('email').value,
+            password: document.getElementById('password').value,
+            role: document.getElementById('role').value
+        };
+
+        if (body.role === 'farmer') {
+            body.farm_name = document.getElementById('farm_name').value;
+            body.location = document.getElementById('location').value;
+        }
+
+        try {
+            const res = await fetch("{{ url_for('auth.register') }}", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body)
+            });
+
+            const data = await res.json();
+
+            if (res.ok) {
+                window.location.href = "{{ url_for('ui.login') }}";
+            } else {
+                const errEl = document.getElementById('errorMsg');
+                errEl.textContent = data.error || "Registration failed";
+                errEl.style.display = 'block';
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    });
+</script>
+{% endblock %}

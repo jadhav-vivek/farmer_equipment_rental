@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | AgriRent{% endblock %}
+
+{% block content %}
+<div style="margin-top: 2rem;">
+    <h2 style="color: var(--primary-dark); margin-bottom: 2rem;">Your Dashboard</h2>
+
+    {% if session.get('role') == 'farmer' %}
+    <!-- Farmer Analytics Section -->
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-bottom: 2.5rem;">
+        <!-- Earnings -->
+        <div class="glass-panel" style="padding: 1.5rem; border-left: 4px solid var(--primary-color);">
+            <h3 style="color: var(--text-secondary); font-size: 1rem; margin-bottom: 0.5rem; font-weight: 500;">Total
+                Earnings</h3>
+            <p style="color: var(--primary-dark); font-size: 1.8rem; font-weight: 700; margin: 0;">₹{{
+                "%.2f"|format(total_earnings) }}</p>
+        </div>
+
+        <!-- Active Rentals -->
+        <div class="glass-panel" style="padding: 1.5rem; border-left: 4px solid #1976D2;">
+            <h3 style="color: var(--text-secondary); font-size: 1rem; margin-bottom: 0.5rem; font-weight: 500;">Active
+                Rentals</h3>
+            <p style="color: #1976D2; font-size: 1.8rem; font-weight: 700; margin: 0;">{{ active_rentals }}</p>
+        </div>
+
+        <!-- Pending Requests -->
+        <div class="glass-panel" style="padding: 1.5rem; border-left: 4px solid #F57C00;">
+            <h3 style="color: var(--text-secondary); font-size: 1rem; margin-bottom: 0.5rem; font-weight: 500;">Pending
+                Requests</h3>
+            <p style="color: #F57C00; font-size: 1.8rem; font-weight: 700; margin: 0;">{{ pending_requests }}</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="glass-panel" style="padding: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h3 style="color: var(--primary-dark); margin: 0;">Order History</h3>
+            {% if orders %}
+            <span
+                style="background: rgba(46, 125, 50, 0.1); color: var(--primary-dark); padding: 0.4rem 1rem; border-radius: 20px; font-weight: 600;">
+                Total Orders: {{ orders|length }}
+            </span>
+            {% endif %}
+        </div>
+
+        {% if orders %}
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+            {% for order in orders %}
+            <div class="order-card"
+                style="border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden;">
+                <!-- Concise Header (Always visible) -->
+                <div onclick="toggleOrderDetails('order_{{ order.id }}')"
+                    style="padding: 1rem 1.5rem; background: #fdfdfd; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: background 0.2s;">
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <strong style="color: var(--primary-dark); font-size: 1.1rem; min-width: 40px;">#{{ order.id
+                            }}</strong>
+                        <span style="color: var(--text-primary); font-weight: 500; font-size: 1.05rem;">{{
+                            order.equipment_name }}</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 2rem;">
+                        <strong style="color: var(--primary-color);">₹{{ "%.2f"|format(order.amount) }}</strong>
+                        <i class="fa-solid fa-chevron-down"
+                            style="color: var(--text-secondary); transition: transform 0.3s;"
+                            id="icon_{{ order.id }}"></i>
+                    </div>
+                </div>
+
+                <!-- Deep Details (Hidden by default) -->
+                <div id="order_{{ order.id }}"
+                    style="display: none; padding: 1.5rem; border-top: 1px solid var(--border-color); background: white;">
+                    <div
+                        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+                        <div>
+                            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Provider
+                                Details</p>
+                            <p><strong>{{ order.farmer_name }}</strong></p>
+                            <p style="font-size: 0.9rem; margin-top: 0.2rem;"><i class="fa-solid fa-phone"
+                                    style="width: 20px; color: var(--primary-color);"></i> {{ order.farmer_phone }}</p>
+                        </div>
+                        <div>
+                            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Pickup
+                                Logistics</p>
+                            <p style="font-size: 0.9rem;"><i class="fa-solid fa-location-dot"
+                                    style="width: 20px; color: var(--primary-color);"></i> {{ order.pickup_location }}
+                            </p>
+                            <p style="font-size: 0.9rem; margin-top: 0.2rem;"><i class="fa-regular fa-clock"
+                                    style="width: 20px; color: var(--primary-color);"></i> {{ order.pickup_time }}</p>
+                        </div>
+                        <div>
+                            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Rental
+                                Period</p>
+                            <p style="font-weight: 500;">{{ order.start }} <span
+                                    style="color: var(--text-secondary); font-size: 0.8rem; margin: 0 0.5rem;">TO</span>
+                                {{ order.end }}</p>
+                        </div>
+                        <div>
+                            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Status
+                            </p>
+                            <span
+                                style="background: rgba(46, 125, 50, 0.1); color: var(--primary-dark); padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.85rem; font-weight: 600;">
+                                {{ order.status }}
+                            </span>
+                        </div>
+                    </div>
+
+                    {% if session.get('role') == 'farmer' and order.status == 'Pending' %}
+                    <div
+                        style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px dashed var(--border-color); display: flex; gap: 1rem; justify-content: flex-end;">
+                        <button onclick="approveRequest('{{ order.id }}')" class="btn btn-primary"
+                            style="padding: 0.5rem 1rem; font-size: 0.9rem;">Approve Request</button>
+                        <button onclick="denyRequest('{{ order.id }}')" class="btn btn-outline"
+                            style="padding: 0.5rem 1rem; font-size: 0.9rem; color: var(--error-color); border-color: var(--error-color);">Deny</button>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 3rem 1rem;">
+            <i class="fa-solid fa-box-open fa-3x" style="color: #e0e0e0; margin-bottom: 1rem;"></i>
+            <p style="color: var(--text-secondary);">Your rental and listing history will appear here.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function toggleOrderDetails(orderId) {
+        const detailsDiv = document.getElementById(orderId);
+        const icon = document.getElementById('icon_' + orderId.split('_')[1]);
+
+        if (detailsDiv.style.display === 'none') {
+            detailsDiv.style.display = 'block';
+            icon.style.transform = 'rotate(180deg)';
+        } else {
+            detailsDiv.style.display = 'none';
+            icon.style.transform = 'none';
+        }
+    }
+
+    async function approveRequest(orderId) {
+        try {
+            const res = await fetch(`/api/order/${orderId}/approve`, { method: "POST" });
+            if (res.ok) window.location.reload();
+            else alert("Failed to approve order.");
+        } catch (e) { console.error(e); }
+    }
+
+    async function denyRequest(orderId) {
+        if (!confirm("Are you sure you want to deny this request?")) return;
+        try {
+            const res = await fetch(`/api/order/${orderId}/deny`, { method: "POST" });
+            if (res.ok) window.location.reload();
+            else alert("Failed to deny order.");
+        } catch (e) { console.error(e); }
+    }
+</script>
+{% endblock %}

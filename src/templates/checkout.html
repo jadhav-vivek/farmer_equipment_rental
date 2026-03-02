@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block title %}Checkout | AgriRent{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 800px; margin-top: 2rem;">
+    <h2 style="color: var(--primary-dark); margin-bottom: 2rem;">Rent Equipment</h2>
+
+    <div class="glass-panel" style="padding: 2rem;">
+        <div id="equipmentDetails"
+            style="margin-bottom: 2rem; border-bottom: 1px solid rgba(0,0,0,0.1); padding-bottom: 1.5rem;">
+            <!-- Hydrated by JS -->
+            <p>Loading equipment details...</p>
+        </div>
+
+        <form id="checkoutForm">
+            <h3 style="color: var(--primary-color); margin-bottom: 1.5rem;">Rental Details</h3>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                <div class="form-group">
+                    <label class="form-label" for="rental_start_date">Start Date</label>
+                    <input type="date" id="rental_start_date" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="rental_end_date">End Date</label>
+                    <input type="date" id="rental_end_date" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="pickup_time">Pickup Time</label>
+                    <input type="time" id="pickup_time" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="payment_method">Payment Method</label>
+                    <select id="payment_method" class="form-control">
+                        <option value="Card">Credit/Debit Card</option>
+                        <option value="UPI">UPI</option>
+                        <option value="Cash">Pay at Pickup</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="customer_mobile">Your Mobile Number</label>
+                    <input type="tel" id="customer_mobile" class="form-control" placeholder="10-digit mobile number"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="customer_location">Your Location</label>
+                    <input type="text" id="customer_location" class="form-control" placeholder="Village / City"
+                        required>
+                </div>
+            </div>
+
+            <div style="background: rgba(46, 125, 50, 0.1); padding: 1.5rem; border-radius: 8px; margin: 2rem 0;">
+                <h4 style="margin-bottom: 0.5rem;">Order Summary</h4>
+                <div style="display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 700;">
+                    <span>Total Amount:</span>
+                    <span id="displayTotal">₹0.00</span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; font-size: 1.1rem;">Confirm Rental &
+                Pay</button>
+        </form>
+        <p id="checkoutMsg" style="margin-top: 1.5rem; text-align: center; font-weight: 600;"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let equipmentCache = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const eqId = urlParams.get('id');
+
+        if (!eqId) {
+            document.getElementById('equipmentDetails').innerHTML = "<p>No equipment selected.</p>";
+            return;
+        }
+
+        // Fetch all equipment and find the matching one
+        try {
+            const res = await fetch("{{ url_for('equipment.get_equipment') }}");
+            const items = await res.json();
+            equipmentCache = items.find(i => i.id == eqId);
+
+            if (equipmentCache) {
+                document.getElementById('equipmentDetails').innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div>
+                        <h3 style="font-size: 1.5rem; color: var(--primary-dark); margin-bottom: 0.5rem;">${equipmentCache.name}</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: 0.5rem;">
+                            <i class="fa-solid fa-location-dot"></i> Pick up at: <strong>${equipmentCache.location}</strong> (${equipmentCache.farm_name})
+                        </p>
+                    </div>
+                    <div style="text-align: right;">
+                        <p style="color: var(--primary-color); font-weight: 700; font-size: 1.2rem;">
+                            ₹${equipmentCache.price_per_day.toFixed(2)} <span style="font-size: 0.8rem; color: var(--text-secondary); font-weight: 400;">/ day</span>
+                        </p>
+                        ${equipmentCache.price_per_week ? `<p style="font-size: 0.9rem; color: var(--text-secondary);">₹${equipmentCache.price_per_week.toFixed(2)} / week</p>` : ''}
+                        ${equipmentCache.price_per_month ? `<p style="font-size: 0.9rem; color: var(--text-secondary);">₹${equipmentCache.price_per_month.toFixed(2)} / month</p>` : ''}
+                    </div>
+                </div>
+            `;
+
+                function calculateTotal() {
+                    if (!equipmentCache) return;
+                    const startStr = document.getElementById('rental_start_date').value;
+                    const endStr = document.getElementById('rental_end_date').value;
+
+                    if (startStr && endStr) {
+                        const d1 = new Date(startStr);
+                        const d2 = new Date(endStr);
+                        const days = Math.ceil((d2 - d1) / (1000 * 60 * 60 * 24));
+
+                        if (days > 0) {
+                            let total = 0;
+                            let tier = "Daily Rate";
+
+                            if (days >= 30 && equipmentCache.price_per_month) {
+                                const months = Math.floor(days / 30);
+                                const remainderDays = days % 30;
+                                total = (months * equipmentCache.price_per_month) + (remainderDays * equipmentCache.price_per_day);
+                                tier = "Monthly Rate Applied";
+                            } else if (days >= 7 && equipmentCache.price_per_week) {
+                                const weeks = Math.floor(days / 7);
+                                const remainderDays = days % 7;
+                                total = (weeks * equipmentCache.price_per_week) + (remainderDays * equipmentCache.price_per_day);
+                                tier = "Weekly Rate Applied";
+                            } else {
+                                total = days * equipmentCache.price_per_day;
+                            }
+
+                            document.getElementById('displayTotal').innerHTML = `
+                        ₹${total.toFixed(2)}<br>
+                        <span style="font-size: 0.8rem; font-weight: 400; background: var(--primary-color); color: white; padding: 0.2rem 0.5rem; border-radius: 4px;">${tier} for ${days} days</span>
+                `;
+                        } else {
+                            document.getElementById('displayTotal').textContent = "₹0.00";
+                        }
+                    }
+                }
+
+                // Bind event listeners to trigger calculation
+                document.getElementById('rental_start_date').addEventListener('change', calculateTotal);
+                document.getElementById('rental_end_date').addEventListener('change', calculateTotal);
+
+                // Initialize Calculation if dates already populated
+                calculateTotal();
+
+                document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (!equipmentCache) return;
+
+                    const startStr = document.getElementById('rental_start_date').value;
+                    const endStr = document.getElementById('rental_end_date').value;
+                    const pickup_time = document.getElementById('pickup_time').value;
+                    const method = document.getElementById('payment_method').value;
+
+                    const d1 = new Date(startStr);
+                    const d2 = new Date(endStr);
+                    if (d2 <= d1) {
+                        alert("End date must be after start date.");
+                        return;
+                    }
+
+                    // Create order
+                    try {
+                        const res = await fetch("/api/rent", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                user_id: "{{ session.get('user_id', 0) }}",
+                                equipment_id: equipmentCache.id,
+                                rental_start_date: startStr,
+                                rental_end_date: endStr,
+                                pickup_location: equipmentCache.location,
+                                pickup_time: pickup_time,
+                                customer_mobile: document.getElementById('customer_mobile').value,
+                                customer_location: document.getElementById('customer_location').value
+                            })
+                        });
+
+                        const orderData = await res.json();
+
+                        if (!res.ok) {
+                            const msg = document.getElementById('checkoutMsg');
+                            msg.style.color = 'var(--error-color)';
+                            msg.textContent = orderData.error || "Failed to create order.";
+                            return;
+                        }
+
+                        // Process Payment instantly
+                        const payRes = await fetch("/api/pay", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                order_id: orderData.order_id,
+                                amount: orderData.total,
+                                payment_method: method
+                            })
+                        });
+
+                        const payData = await payRes.json();
+
+                        const msg = document.getElementById('checkoutMsg');
+                        msg.style.color = 'var(--primary-color)';
+                        msg.innerHTML = `Success! ${payData.message}. Txn: ${payData.transaction_id}. <a href="/">Return home</a>`;
+
+                    } catch (err) {
+                        console.error("Order submission error:", err);
+                        const msg = document.getElementById('checkoutMsg');
+                        msg.style.color = 'var(--error-color)';
+                        msg.textContent = "An unexpected error occurred during order submission.";
+                    }
+                });
+
+            } else {
+                document.getElementById('equipmentDetails').innerHTML = "<p style='color: var(--error-color)'>Error: Equipment not found in database.</p>";
+            }
+
+        } catch (err) {
+            console.error("Critical Page Load Error:", err);
+            document.getElementById('equipmentDetails').innerHTML = `<p style='color: var(--error-color)'>Page Initialization Error: ${err.message}. Please refresh.</p>`;
+        }
+    }); // Closes DOMContentLoaded listener
+</script>
+{% endblock %}

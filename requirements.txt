@@ -1,0 +1,10 @@
+
+flask
+flask_sqlalchemy
+flask_bcrypt
+pymysql
+qrcode
+pillow
+flask_cors
+
+//$env:PYTHONPATH="."; python src/main.py
